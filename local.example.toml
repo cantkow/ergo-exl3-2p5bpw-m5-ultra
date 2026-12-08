@@ -1,0 +1,21 @@
+# Copy to local.toml and fill in your local paths. local.toml is git-ignored.
+
+[model]
+model_dir = "~/models/Ergo-EXL3-2.5bpw-dense5bpw-mul1"
+drafter_dir = "~/models/Ergo-dspark"
+
+[engine]
+tensorfold_src = "~/github/Tensorfold"
+zig = "~/.local/bin/zig"
+binary = ""
+
+[local]
+host = "0.0.0.0"
+port = 8888
+
+[serve]
+context = 524288
+parallel = 2
+prompt_cache_gib = 16
+dashboard = true
+extra_env = "TF_ERGO_DENSE_QUANT=q8_64"

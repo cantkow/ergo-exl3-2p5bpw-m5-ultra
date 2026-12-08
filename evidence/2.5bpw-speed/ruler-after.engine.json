@@ -1,0 +1,17 @@
+{
+ "levels": {
+  "1": {
+   "requests": 1,
+   "prompt": 64,
+   "cached": 0,
+   "tokens": 248,
+   "rounds": 80,
+   "accepted": 168,
+   "proposed": 323,
+   "tokens_a_round": 3.1,
+   "drafts_a_round": 4.037,
+   "accept_rate": 0.5201,
+   "ms_a_round": 104.36
+  }
+ }
+}

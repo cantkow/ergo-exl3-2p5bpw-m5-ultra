@@ -1,0 +1,7 @@
+{
+ "mac": {
+  "output": "System-wide memory free percentage: 13%\ntotal = 0.00M  used = 0.00M  free = 0.00M  (encrypted)",
+  "available_gib": null,
+  "exit": 0
+ }
+}

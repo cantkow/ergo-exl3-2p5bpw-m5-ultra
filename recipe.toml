@@ -1,0 +1,44 @@
+# Defaults for serving Amazon Ergo (1.1T / 55B active, EXL3 2.5 bpw mul1 routed + 5.0 bpw mul1 dense + Q8/64 lm_head)
+# on a single 512 GB Apple M5 Ultra Mac Studio with TensorFold's native Metal 4 engine.
+# Copy local.example.toml -> local.toml to override paths or serving knobs locally.
+
+[model]
+# Hessian-calibrated EXL3 checkpoint: 2.5 bpw mul1 routed MoE experts (layers 1-63) + 5.0 bpw mul1 dense layers
+# (wqkv, wo, L0 dense MLP, shared FFN) + BF16 lm_head quantized to Q8/64 at load time (340 GiB on disk across 65 shards;
+# 337.5 GiB resident + 2.94 GiB DSpark + 2x 512K KV + 16 GiB prompt cache = 439.0 GB total, 0.00M swap).
+served_name = "amazon-ergo"
+model_dir = "~/models/Ergo-EXL3-2.5bpw-dense5bpw-mul1"
+
+# Official Amazon Ergo DSpark speculative drafter (5 Qwen3 layers, block_size=8, 5 residual taps, 6.48 GB BF16 -> 2.94 GiB Q4/64).
+dspark_repo = "Amazon-FMR/Ergo-dspark"
+drafter_dir = "~/models/Ergo-dspark"
+
+[engine]
+tensorfold_repo = "https://github.com/BobClawblaw/TensorFold.git"
+tensorfold_branch = "ergo-metal-showcase"
+tensorfold_sha = "a4462edbdf873d0bb7987b9b344a59a54f965547"
+tensorfold_src = "~/github/Tensorfold"
+zig = "~/.local/bin/zig"
+zig_cpu = "native"
+binary = ""
+
+[local]
+host = "127.0.0.1"
+port = 8888
+tf_cache = "~/.cache/tensorfold-ergo-2p5bpw-m5-ultra"
+
+[serve]
+profile = "chat"                 # chat (DSpark drafts when enabled) | reference (--no-drafts)
+context = 524288                 # 512K context per stream (2x 512K BF16 KV fits comfortably in 512 GB)
+parallel = 2                     # concurrent streams (up to 16 supported)
+prompt_cache_gib = 16            # RAM budget for kept KV + DSpark prompt states across turns
+drafts = true                    # Amazon-FMR/Ergo-dspark speculative drafter
+thinking = true                  # Ergo reasons by default (<ctrl1>...<ctrl2>)
+max_tokens = 32768
+temperature = "0"                # default greedy; full sampling (temperature/top_p/top_k/min_p/seed) supported
+keep_warm = 900
+dashboard = true
+api_key = ""
+extra_args = ""
+extra_env = "TF_ERGO_DENSE_QUANT=q8_64"
+wired_limit_mb = 471040          # 460 GiB minimum on 512 GB M5 Ultra (491520 / 480 GiB tested)
