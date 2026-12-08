@@ -1,18 +1,18 @@
-# Amazon Ergo (1.1T / 55B Active) — Single 512 GB Apple M5 Ultra Recipe (EXL3 2.5 bpw + 5.0 bpw Dense, 512K Context)
+# Amazon Ergo (1.1T / 55B Active) - Single 512 GB Apple M5 Ultra Recipe (EXL3 2.5 bpw + 5.0 bpw Dense, 512K Context)
 
-Serve official **Amazon Ergo** (`ErgoForCausalLM`, 1.1T total / 55B active, 64 layers, 256 routed experts + shared expert, **524,288-token context × 2 concurrent streams**) on a **single 512 GB Apple M5 Ultra Mac Studio** with **0.00 MB swap** using TensorFold's native Metal 4 engine (`zig/src/families/ergo/`).
+Serve official **Amazon Ergo** (`ErgoForCausalLM`, 1.1T total / 55B active, 64 layers, 256 routed experts + shared expert, **524,288-token context x 2 concurrent streams**) on a **single 512 GB Apple M5 Ultra Mac Studio** with **0.00 MB swap** using TensorFold's native Metal 4 engine (`zig/src/families/ergo/`).
 
-- **Checkpoint Geometry:** Hessian-calibrated EXL3 **`mul1` 2.5 bpw** routed MoE experts (layers `1..63`) + **`mul1` 5.0 bpw** dense weights (`wqkv`, `wo`, L0 dense MLP, shared FFN) + on-load **`Q8/64` `lm_head`** (`TF_ERGO_DENSE_QUANT=q8_64`, **`340 GiB`** on disk across 65 shards; **`439.0 GB`** resident including `Ergo-dspark`, 2× 512K BF16 KV caches, and **16 GiB prompt cache**; **`12–13%` free RAM**, **`0.00M` swap**)
-- **Speculative Drafter (Hugging Face):** **[`Amazon-FMR/Ergo-dspark`](https://huggingface.co/Amazon-FMR/Ergo-dspark)** (`6.48 GB` BF16 → `2.94 GiB` Q4/64 at load time)
+- **Checkpoint (Hugging Face):** **[`BobClawblaw/Ergo-EXL3-2.5bpw-dense5bpw-mul1`](https://huggingface.co/BobClawblaw/Ergo-EXL3-2.5bpw-dense5bpw-mul1)** - Hessian-calibrated EXL3 **`mul1` 2.5 bpw** routed MoE experts (layers `1..63`) + **`mul1` 5.0 bpw** dense weights (`wqkv`, `wo`, L0 dense MLP, shared FFN) + on-load **`Q8/64` `lm_head`** (`TF_ERGO_DENSE_QUANT=q8_64`, **`340 GiB`** on disk across 65 shards; **`439.0 GB`** resident including `Ergo-dspark`, 2x 512K BF16 KV caches, and **16 GiB prompt cache**; **`12-13%` free RAM**, **`0.00M` swap**)
+- **Speculative Drafter (Hugging Face):** **[`Amazon-FMR/Ergo-dspark`](https://huggingface.co/Amazon-FMR/Ergo-dspark)** (`6.48 GB` BF16 -> `2.94 GiB` Q4/64 at load time)
 - **Source BF16 Weights:** [`Amazon-FMR/Ergo-bf16`](https://huggingface.co/Amazon-FMR/Ergo-bf16) (`2.06 TiB`)
-- **Live Harness Dossiers:** [Logic Run `20261208-130554-logic`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) · [Speed Run `20261208-131437-speed`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/) · [10-Question Logic Gate](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/)
-- **2× M5 Ultra Sister Recipe (4.0 bpw `mcg`, 1M Context):** [`BobClawblaw/ergo-exl3-2x-m5-ultra`](https://github.com/BobClawblaw/ergo-exl3-2x-m5-ultra)
+- **Live Harness Dossiers:** [Logic Run `20261208-130554-logic`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) | [Speed Run `20261208-131437-speed`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/) | [10-Question Logic Gate](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/)
+- **2x M5 Ultra Sister Recipe (4.0 bpw `mcg`, 1M Context):** [`BobClawblaw/ergo-exl3-2x-m5-ultra`](https://github.com/BobClawblaw/ergo-exl3-2x-m5-ultra)
 
 ## Highlights
 
 - **Single-Mac Native Metal 4 Engine ([`BobClawblaw/TensorFold`](https://github.com/BobClawblaw/TensorFold) `ergo-metal-showcase` @ `a4462edbd`):**
   - **100+ TFLOPS Prefill Stack:**
-    - **SLC-tiled Dense EXL3 Dequant + Pure NAX `64×128` GEMM** (`ergo_exl3_dense_*_deq` + `ergo_exl3_dense_nax_64x128`, 4SG 2D-swizzled `dynamic_length_v<int>`, ~115–130 TFLOPS across `wqkv`, `wo`, L0 dense MLP, and all 63 `shared_up`/`shared_down` layers).
+    - **SLC-tiled Dense EXL3 Dequant + Pure NAX `64x128` GEMM** (`ergo_exl3_dense_*_deq` + `ergo_exl3_dense_nax_64x128`, 4SG 2D-swizzled `dynamic_length_v<int>`, ~115-130 TFLOPS across `wqkv`, `wo`, L0 dense MLP, and all 63 `shared_up`/`shared_down` layers).
     - **4SG CSR-Sorted Cooperative Routed MoE Prefill** (`ergo_exl3_*_pf64`, `8 KiB` TG memory) for `rows > 800` paired with `ergo_exl3_*_prefill` for `rows <= 800` (+38% faster at short prompts `p255..p640`).
     - **Direct-Device Metal 4 FlashAttention-2 Prefill** (`ergo_flash_attn_prefill_m4`, `BQ=32 × BKV=128`, 16 KiB union, ring-wrap safe for local sliding-window layers + direct-device for global layers).
     - **Single-Pass `8,192`-Row Scratch** on single-Mac (`world == 1`), avoiding half-batch MoE weight re-reads on prompts up to `8,192` tokens (**`762.6 tok/s`** at `p5596`, **`808.9 tok/s`** at `p8011`).
@@ -22,7 +22,9 @@ Serve official **Amazon Ergo** (`ErgoForCausalLM`, 1.1T total / 55B active, 64 l
     - **Parallel Zero-Barrier Router + CSR Grouping** (`ergo_router_group`, 1 simdgroup per row + 256-thread parallel prefix sum, cutting router+group latency from `2.14 ms` → `~0.15 ms`).
     - **Fused Single-Mac MoE Combine + Shared `rotate_out` + Spherical Residual + Next-Layer `wqkv` Pre-Rotation** (`ergo_exl3_combine_res_single` with 1-barrier double-buffered reductions) and concurrent command-buffer encoding across all 64 layers.
 - **Lossless Speculative Drafting ([`Amazon-FMR/Ergo-dspark`](https://huggingface.co/Amazon-FMR/Ergo-dspark)):**
-  - Unsharded Q4/64 affine 5-layer Qwen3 drafter (`2.94 GiB`, `block_size = 8`, 5 residual taps `[1, 16, 31, 46, 61]`, Q8 Markov tree head, `4.7–5.8 ms` per draft) delivering **`26.6–35.8 tok/s`** (`c=1`) and **`32.2–35.0 agg tok/s`** (`c=2`) with **4/4 EXACT** greedy parity.
+  - Unsharded Q4/64 affine 5-layer Qwen3 drafter (`2.94 GiB`, `block_size = 8`, 5 residual taps `[1, 16, 31, 46, 61]`, Q8 Markov tree head, `4.7-5.8 ms` per draft) delivering **`26.6-35.8 tok/s`** (`c=1`) and **`32.2-35.0 agg tok/s`** (`c=2`) with **4/4 EXACT** greedy parity.
+- **Upcoming Engine Upgrade (`ergo-metal-showcase` @ `6f9c4c2ce3`, pending live re-benchmark):**
+  - `recipe.toml` stays pinned to verified `a4462edbd` until the next uncontended `recipe-harness` run completes. `6f9c4c2ce3` adds direct register-NAX `Q4`/`Q8` small-M kernels (`ergo_q4_small_m4`, `ergo_q8_small_m4`), exact odd-row `2c` loops, `float4` argmax, single-CB decode across all 64 layers, and `max_seq > 512` split-K gating.
 
 ## Hardware Requirements
 
@@ -61,7 +63,7 @@ Serve official **Amazon Ergo** (`ErgoForCausalLM`, 1.1T total / 55B active, 64 l
 - `serve.profile = "chat"` (default): enables `Amazon-FMR/Ergo-dspark` speculative drafting.
 - `serve.profile = "reference"` or `DRAFTS=0`: disables drafting (`--no-drafts`) for undrafted reference runs.
 - `THINKING=0`: disables Ergo reasoning by default (`--no-thinking`). Per-request toggle works via `chat_template_kwargs: {"enable_thinking": false}`, `reasoning_effort: "none"`, or `reasoning: {"enabled": false}`.
-- `CONTEXT=524288` (default), `PARALLEL=2`, `PROMPT_CACHE_GIB=16`: fits in `439.0 GB` with `12–13%` free RAM and `0.00M` swap on a 512 GB M5 Ultra.
+- `CONTEXT=524288` (default), `PARALLEL=2`, `PROMPT_CACHE_GIB=16`: fits in `439.0 GB` with `12-13%` free RAM and `0.00M` swap on a 512 GB M5 Ultra.
 - `TF_ERGO_DENSE_QUANT=q8_64` (default): quantizes the BF16 `lm_head` to Q8/64 at load time (all transformer dense projections remain native EXL3 5.0 bpw `mul1`).
 
 ## Verification & Qualification
@@ -83,8 +85,8 @@ Exact 262,144-vocab FP64 held-out evaluation against `Amazon-FMR/Ergo-bf16` Gold
 
 | Run | Engine Commit | Decode `width 1` / Undrafted | Ruler `c=1` Drafted (`prose / code / struct / list`) | Ruler `c=2` Agg | Cold Prefill (`p255` / `p5576` / `p8011`) | Logic (Think On) / Struct / Tools / Parity |
 |---|---|---:|---|---|---|---|
-| Baseline (`20261208-095610` + `100001`) | `b3467f627` | `48.8 ms` (`20.0 tok/s`) | `23.4 / 32.2 / 33.7 / 25.4 tok/s` | `28.4–31.7 tok/s` | `180 / 523 / ~523 tok/s` | `10/10` / `18/18` / `5/5` / `4/4` |
-| **[`20261208-130554-logic`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) + [`20261208-131437-speed`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/)** | **`a4462edbd`** | **`45.5 ms` (`21.3 tok/s`)** | **`26.6 / 35.2 / 35.8 / 31.7 tok/s`** | **`32.2–35.0 tok/s`** | **`224 / 699–763 / 808.9 tok/s`** | **`10/10` / `18/18` / `5/5` / `4/4 EXACT`** |
+| Baseline (`20261208-095610` + `100001`) | `b3467f627` | `48.8 ms` (`20.0 tok/s`) | `23.4 / 32.2 / 33.7 / 25.4 tok/s` | `28.4-31.7 tok/s` | `180 / 523 / ~523 tok/s` | `10/10` / `18/18` / `5/5` / `4/4` |
+| **[`20261208-130554-logic`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) + [`20261208-131437-speed`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/)** | **`a4462edbd`** | **`45.5 ms` (`21.3 tok/s`)** | **`26.6 / 35.2 / 35.8 / 31.7 tok/s`** | **`32.2-35.0 tok/s`** | **`224 / 699-763 / 808.9 tok/s`** | **`10/10` / `18/18` / `5/5` / `4/4 EXACT`** |
 
 ### Single-Pass Prefill Scaling (`a4462edbd`, Cold Prompt, `enable_thinking=false`)
 
