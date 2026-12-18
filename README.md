@@ -5,12 +5,12 @@ Serve official **Amazon Ergo** (`ErgoForCausalLM`, 1.1T total / 55B active, 64 l
 - **Checkpoint (Hugging Face):** **[`BobClawblaw/Ergo-EXL3-2.5bpw-dense5bpw-mul1`](https://huggingface.co/BobClawblaw/Ergo-EXL3-2.5bpw-dense5bpw-mul1)** - Hessian-calibrated EXL3 **`mul1` 2.5 bpw** routed MoE experts (layers `1..63`) + **`mul1` 5.0 bpw** dense weights (`wqkv`, `wo`, L0 dense MLP, shared FFN) + on-load **`Q8/64` `lm_head`** (`TF_ERGO_DENSE_QUANT=q8_64`, **`340 GiB`** on disk across 65 shards; **`439.0 GB`** resident including `Ergo-dspark`, 2x 512K BF16 KV caches, and **16 GiB prompt cache**; **`12-13%` free RAM**, **`0.00M` swap**)
 - **Speculative Drafter (Hugging Face):** **[`Amazon-FMR/Ergo-dspark`](https://huggingface.co/Amazon-FMR/Ergo-dspark)** (`6.48 GB` BF16 -> `2.94 GiB` Q4/64 at load time)
 - **Source BF16 Weights:** [`Amazon-FMR/Ergo-bf16`](https://huggingface.co/Amazon-FMR/Ergo-bf16) (`2.06 TiB`)
-- **Live Harness Dossiers:** [Logic Run `20261208-130554-logic`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) | [Speed Run `20261208-131437-speed`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/) | [10-Question Logic Gate](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/)
-- **2x M5 Ultra Sister Recipe (4.0 bpw `mcg`, 1M Context):** [`BobClawblaw/ergo-exl3-2x-m5-ultra`](https://github.com/BobClawblaw/ergo-exl3-2x-m5-ultra)
+- **Live Harness Dossiers:** [Logic Run `20261208-130554-logic`](https://recipes.c21r.com/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) | [Speed Run `20261208-131437-speed`](https://recipes.c21r.com/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/) | [10-Question Logic Gate](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/)
+- **2x M5 Ultra Sister Recipe (4.0 bpw `mcg`, 1M Context):** [`cantkow/ergo-exl3-2x-m5-ultra`](https://github.com/cantkow/ergo-exl3-2x-m5-ultra)
 
 ## Highlights
 
-- **Single-Mac Native Metal 4 Engine ([`BobClawblaw/TensorFold`](https://github.com/BobClawblaw/TensorFold) `ergo-metal-showcase` @ `a4462edbd`):**
+- **Single-Mac Native Metal 4 Engine ([`cantkow/TensorFold`](https://github.com/cantkow/TensorFold) `ergo-metal-showcase` @ `a4462edbd`):**
   - **100+ TFLOPS Prefill Stack:**
     - **SLC-tiled Dense EXL3 Dequant + Pure NAX `64x128` GEMM** (`ergo_exl3_dense_*_deq` + `ergo_exl3_dense_nax_64x128`, 4SG 2D-swizzled `dynamic_length_v<int>`, ~115-130 TFLOPS across `wqkv`, `wo`, L0 dense MLP, and all 63 `shared_up`/`shared_down` layers).
     - **4SG CSR-Sorted Cooperative Routed MoE Prefill** (`ergo_exl3_*_pf64`, `8 KiB` TG memory) for `rows > 800` paired with `ergo_exl3_*_prefill` for `rows <= 800` (+38% faster at short prompts `p255..p640`).
@@ -86,7 +86,7 @@ Exact 262,144-vocab FP64 held-out evaluation against `Amazon-FMR/Ergo-bf16` Gold
 | Run | Engine Commit | Decode `width 1` / Undrafted | Ruler `c=1` Drafted (`prose / code / struct / list`) | Ruler `c=2` Agg | Cold Prefill (`p255` / `p5576` / `p8011`) | Logic (Think On) / Struct / Tools / Parity |
 |---|---|---:|---|---|---|---|
 | Baseline (`20261208-095610` + `100001`) | `b3467f627` | `48.8 ms` (`20.0 tok/s`) | `23.4 / 32.2 / 33.7 / 25.4 tok/s` | `28.4-31.7 tok/s` | `180 / 523 / ~523 tok/s` | `10/10` / `18/18` / `5/5` / `4/4` |
-| **[`20261208-130554-logic`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) + [`20261208-131437-speed`](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/)** | **`a4462edbd`** | **`45.5 ms` (`21.3 tok/s`)** | **`26.6 / 35.2 / 35.8 / 31.7 tok/s`** | **`32.2-35.0 tok/s`** | **`224 / 699-763 / 808.9 tok/s`** | **`10/10` / `18/18` / `5/5` / `4/4 EXACT`** |
+| **[`20261208-130554-logic`](https://recipes.c21r.com/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/) + [`20261208-131437-speed`](https://recipes.c21r.com/target/ergo-exl3-2p5bpw-m5-ultra/20261208-131437-speed/)** | **`a4462edbd`** | **`45.5 ms` (`21.3 tok/s`)** | **`26.6 / 35.2 / 35.8 / 31.7 tok/s`** | **`32.2-35.0 tok/s`** | **`224 / 699-763 / 808.9 tok/s`** | **`10/10` / `18/18` / `5/5` / `4/4 EXACT`** |
 
 ### Single-Pass Prefill Scaling (`a4462edbd`, Cold Prompt, `enable_thinking=false`)
 
@@ -124,23 +124,23 @@ Scrubbed evidence bundles exported under [`evidence/2.5bpw-speed/`](evidence/2.5
 
 ### 10-question logic gate (Thinking Off vs Thinking On)
 
-Live interactive results (side-by-side Before/After replies and full Chain of Thought): [10-Question Logic Gate](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/) | [Run `20261208-130554-logic` Dossier](https://bobclawblaw.github.io/recipe-harness/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/)
+Live interactive results (side-by-side Before/After replies and full Chain of Thought): [10-Question Logic Gate](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/) | [Run `20261208-130554-logic` Dossier](https://recipes.c21r.com/target/ergo-exl3-2p5bpw-m5-ultra/20261208-130554-logic/)
 
 - **Thinking Off** (`max_tokens=4,096`): **7/10 (70.0%)** | **18.6 tok/s** | 1,716 completion tokens | 92.5s total | 0 truncated
 - **Thinking On** (`max_tokens=50,176`): **10/10 (100.0%)** | **15.5 tok/s** | 6,369 completion tokens | 16,360 reasoning chars | 411.9s total | 0 truncated | 0 `<think>` leaks
 
 | # | Question | Dimension | Ground Truth | Thinking Off | Thinking On | Delta | Trace |
 |---:|---|---|---:|---|---|---|---|
-| 1 | `river-capacity` | Premise faithfulness (anti-memorization) | `3` | **FAIL** (`5`, 2.7 tok/s, 1.84s, 5 tok) | **PASS** (`3`, 15.4 tok/s, 45.11s, 693 tok, 2,405c think) | **+thinking fixed** | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/river-capacity/) |
-| 2 | `syllogism` | Formal quantifier and syllogistic logic | `C` | **PASS** (`C`, 8.4 tok/s, 3.79s, 32 tok) | **PASS** (`C`, 15.6 tok/s, 25.61s, 400 tok, 1,397c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/syllogism/) |
-| 3 | `knights-knaves` | Self-referential truth-table deduction | `Bob` | **PASS** (`Bob`, 12.8 tok/s, 8.93s, 114 tok) | **PASS** (`Bob`, 15.1 tok/s, 46.19s, 697 tok, 2,047c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/knights-knaves/) |
-| 4 | `scheduling-csp` | Constraint satisfaction and ordering | `Delta` | **FAIL** (`Gamma`, 3.5 tok/s, 1.15s, 4 tok) | **PASS** (`Delta`, 15.1 tok/s, 29.72s, 448 tok, 1,198c think) | **+thinking fixed** | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/scheduling-csp/) |
-| 5 | `bayes-base-rate` | Conditional probability (base-rate Bayes) | `25` | **PASS** (`25`, 15.3 tok/s, 8.05s, 123 tok) | **PASS** (`25`, 14.3 tok/s, 23.43s, 336 tok, 734c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/bayes-base-rate/) |
-| 6 | `state-tracking` | Sequential state tracking and mutation | `23` | **PASS** (`23`, 18.6 tok/s, 18.58s, 345 tok) | **PASS** (`23`, 16.1 tok/s, 28.35s, 457 tok, 880c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/state-tracking/) |
-| 7 | `code-trace` | Algorithmic control-flow simulation | `68` | **PASS** (`68`, 15.7 tok/s, 13.72s, 215 tok) | **PASS** (`68`, 16.7 tok/s, 54.90s, 918 tok, 1,817c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/code-trace/) |
-| 8 | `adversarial-pigeonhole` | Adversarial worst-case combinatorics | `21` | **FAIL** (`17`, 5.2 tok/s, 1.16s, 6 tok) | **PASS** (`21`, 14.8 tok/s, 101.26s, 1,498 tok, 4,167c think) | **+thinking fixed** | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/adversarial-pigeonhole/) |
-| 9 | `modular-crt` | Modular arithmetic (staggered schedules) | `58` | **PASS** (`58`, 26.7 tok/s, 30.32s, 809 tok) | **PASS** (`58`, 15.0 tok/s, 48.05s, 723 tok, 1,361c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/modular-crt/) |
-| 10 | `dedup-invariant` | Non-linear ratio conservation invariant | `100` | **PASS** (`100`, 12.7 tok/s, 4.95s, 63 tok) | **PASS** (`100`, 21.4 tok/s, 9.30s, 199 tok, 354c think) | both pass | [Before/After](https://bobclawblaw.github.io/recipe-harness/logic/ergo-exl3-2p5bpw-m5-ultra/dedup-invariant/) |
+| 1 | `river-capacity` | Premise faithfulness (anti-memorization) | `3` | **FAIL** (`5`, 2.7 tok/s, 1.84s, 5 tok) | **PASS** (`3`, 15.4 tok/s, 45.11s, 693 tok, 2,405c think) | **+thinking fixed** | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/river-capacity/) |
+| 2 | `syllogism` | Formal quantifier and syllogistic logic | `C` | **PASS** (`C`, 8.4 tok/s, 3.79s, 32 tok) | **PASS** (`C`, 15.6 tok/s, 25.61s, 400 tok, 1,397c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/syllogism/) |
+| 3 | `knights-knaves` | Self-referential truth-table deduction | `Bob` | **PASS** (`Bob`, 12.8 tok/s, 8.93s, 114 tok) | **PASS** (`Bob`, 15.1 tok/s, 46.19s, 697 tok, 2,047c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/knights-knaves/) |
+| 4 | `scheduling-csp` | Constraint satisfaction and ordering | `Delta` | **FAIL** (`Gamma`, 3.5 tok/s, 1.15s, 4 tok) | **PASS** (`Delta`, 15.1 tok/s, 29.72s, 448 tok, 1,198c think) | **+thinking fixed** | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/scheduling-csp/) |
+| 5 | `bayes-base-rate` | Conditional probability (base-rate Bayes) | `25` | **PASS** (`25`, 15.3 tok/s, 8.05s, 123 tok) | **PASS** (`25`, 14.3 tok/s, 23.43s, 336 tok, 734c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/bayes-base-rate/) |
+| 6 | `state-tracking` | Sequential state tracking and mutation | `23` | **PASS** (`23`, 18.6 tok/s, 18.58s, 345 tok) | **PASS** (`23`, 16.1 tok/s, 28.35s, 457 tok, 880c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/state-tracking/) |
+| 7 | `code-trace` | Algorithmic control-flow simulation | `68` | **PASS** (`68`, 15.7 tok/s, 13.72s, 215 tok) | **PASS** (`68`, 16.7 tok/s, 54.90s, 918 tok, 1,817c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/code-trace/) |
+| 8 | `adversarial-pigeonhole` | Adversarial worst-case combinatorics | `21` | **FAIL** (`17`, 5.2 tok/s, 1.16s, 6 tok) | **PASS** (`21`, 14.8 tok/s, 101.26s, 1,498 tok, 4,167c think) | **+thinking fixed** | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/adversarial-pigeonhole/) |
+| 9 | `modular-crt` | Modular arithmetic (staggered schedules) | `58` | **PASS** (`58`, 26.7 tok/s, 30.32s, 809 tok) | **PASS** (`58`, 15.0 tok/s, 48.05s, 723 tok, 1,361c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/modular-crt/) |
+| 10 | `dedup-invariant` | Non-linear ratio conservation invariant | `100` | **PASS** (`100`, 12.7 tok/s, 4.95s, 63 tok) | **PASS** (`100`, 21.4 tok/s, 9.30s, 199 tok, 354c think) | both pass | [Before/After](https://recipes.c21r.com/logic/ergo-exl3-2p5bpw-m5-ultra/dedup-invariant/) |
 
 ### Speculative Decoding (`drafted` vs `undrafted`)
 

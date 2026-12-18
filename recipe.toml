@@ -14,7 +14,7 @@ dspark_repo = "Amazon-FMR/Ergo-dspark"
 drafter_dir = "~/models/Ergo-dspark"
 
 [engine]
-tensorfold_repo = "https://github.com/BobClawblaw/TensorFold.git"
+tensorfold_repo = "https://github.com/cantkow/TensorFold.git"
 tensorfold_branch = "ergo-metal-showcase"
 tensorfold_sha = "a4462edbdf873d0bb7987b9b344a59a54f965547"
 tensorfold_src = "~/github/Tensorfold"
